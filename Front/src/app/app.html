@@ -1,0 +1,93 @@
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-mark" aria-hidden="true">ET</div>
+    <div><p class="eyebrow">Personal finance</p><h1>Expense tracker</h1></div>
+    <div class="header-total"><span>All-time spend</span><strong>{{ summary().total | currency }}</strong></div>
+  </div>
+</header>
+
+<main>
+  @if (message()) { <div class="notice success" role="status">{{ message() }}</div> }
+  @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+
+  <section class="panel" aria-labelledby="create-title">
+    <div class="section-heading">
+      <div><p class="eyebrow">New transaction</p><h2 id="create-title">Add an expense</h2></div>
+      <p>Capture the details now and keep your totals current.</p>
+    </div>
+    <form [formGroup]="expenseForm" (ngSubmit)="createExpense()" class="expense-form">
+      <label><span>Amount</span><div class="amount-field"><span>$</span><input type="number" formControlName="amount" min="0.01" step="0.01" placeholder="0.00" /></div>
+        @for (message of apiErrors('amount'); track message) { <small>{{ message }}</small> }
+        @if (expenseForm.controls.amount.touched && expenseForm.controls.amount.invalid && apiErrors('amount').length === 0) { <small>Enter an amount greater than zero.</small> }
+      </label>
+      <label><span>Category</span><input type="text" formControlName="category" maxlength="60" placeholder="e.g. Groceries" />
+        @for (message of apiErrors('category'); track message) { <small>{{ message }}</small> }
+        @if (expenseForm.controls.category.touched && expenseForm.controls.category.invalid && apiErrors('category').length === 0) { <small>Category is required.</small> }
+      </label>
+      <label class="description-field"><span>Description</span><input type="text" formControlName="description" maxlength="200" placeholder="What was this for?" />
+        @for (message of apiErrors('description'); track message) { <small>{{ message }}</small> }
+        @if (expenseForm.controls.description.touched && expenseForm.controls.description.invalid && apiErrors('description').length === 0) { <small>Description is required.</small> }
+      </label>
+      <label><span>Date</span><input type="date" formControlName="date" [max]="today" />
+        @for (message of apiErrors('date'); track message) { <small>{{ message }}</small> }
+        @if (expenseForm.controls.date.touched && expenseForm.controls.date.invalid && apiErrors('date').length === 0) { <small>Date is required and cannot be in the future.</small> }
+      </label>
+      <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Adding…' : 'Add expense' }}</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="expenses-title">
+    <div class="section-heading table-heading">
+      <div><p class="eyebrow">Activity</p><h2 id="expenses-title">Recent expenses</h2></div>
+      <span class="count-badge">{{ expenses().length }} {{ expenses().length === 1 ? 'expense' : 'expenses' }}</span>
+    </div>
+    <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="filter-bar">
+      <label><span>Category</span><input type="search" formControlName="category" placeholder="All categories" /></label>
+      <label><span>From</span><input type="date" formControlName="from" [max]="today" /></label>
+      <label><span>To</span><input type="date" formControlName="to" [max]="today" /></label>
+      <button class="secondary-button" type="submit">Apply</button>
+      <button class="text-button" type="button" (click)="clearFilters()">Clear</button>
+    </form>
+    @if (filterError()) {
+      <div class="filter-error" role="alert">{{ filterError() }}</div>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Description</th><th>Category</th><th>Date</th><th class="amount-column">Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+          @if (loading()) { <tr><td colspan="5" class="empty-state">Loading expenses…</td></tr> }
+          @else {
+            @for (expense of expenses(); track expense.id) {
+              <tr>
+                <td data-label="Description"><strong>{{ expense.description }}</strong></td>
+                <td data-label="Category"><span class="category-pill">{{ expense.category }}</span></td>
+                <td data-label="Date">{{ expense.date | date: 'MMM d, y' }}</td>
+                <td data-label="Amount" class="amount-column">{{ expense.amount | currency }}</td>
+                <td class="action-column"><button class="delete-button" type="button" [disabled]="deletingId() === expense.id" (click)="deleteExpense(expense)" [attr.aria-label]="'Delete ' + expense.description">{{ deletingId() === expense.id ? 'Deleting…' : 'Delete' }}</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty-state"><span>No expenses found</span>Add your first expense above or clear the active filters.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="summary-section" aria-labelledby="summary-title">
+    <div class="summary-intro">
+      <p class="eyebrow">Overview</p><h2 id="summary-title">Spending summary</h2>
+      <p>See where your money is going across every category.</p>
+      <div class="grand-total"><span>Grand total</span><strong>{{ summary().total | currency }}</strong></div>
+    </div>
+    <div class="breakdown-card">
+      <div class="breakdown-header"><h3>By category</h3><span>{{ categoryBreakdown().length }} total</span></div>
+      <div class="breakdown-list">
+        @for (item of categoryBreakdown(); track item.category) {
+          <div class="breakdown-row"><span class="category-dot" aria-hidden="true"></span><span>{{ item.category }}</span><strong>{{ item.amount | currency }}</strong></div>
+        } @empty { <p class="summary-empty">Category totals will appear after you add an expense.</p> }
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Expense Tracker · Your spending, made clear.</footer>

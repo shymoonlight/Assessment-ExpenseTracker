@@ -1,0 +1,35 @@
+@host = https://localhost:7036
+
+### Create an expense
+POST {{host}}/api/expenses
+Content-Type: application/json
+
+{
+  "amount": 42.50,
+  "category": "Food",
+  "description": "Groceries",
+  "date": "2026-08-18T12:00:00-06:00"
+}
+
+### Invalid amount
+POST {{host}}/api/expenses
+Content-Type: application/json
+
+{
+  "amount": 0,
+  "category": "Food",
+  "description": "Invalid expense",
+  "date": "2026-08-18T12:00:00-06:00"
+}
+
+### Filter expenses
+GET {{host}}/api/expenses?category=Food&from=2026-08-01&to=2026-08-31
+Accept: application/json
+
+### Invalid date range
+GET {{host}}/api/expenses?from=2026-08-31&to=2026-08-01
+Accept: application/json
+
+### Summary
+GET {{host}}/api/expenses/summary
+Accept: application/json
